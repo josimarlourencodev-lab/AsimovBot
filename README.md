@@ -79,6 +79,8 @@ GOOS=linux GOARCH=arm64 go build -o edge-arm64 ./cmd/edge
 ```
 
 Documentação:
+- `AGENTS.md` — regras para agentes que trabalham neste repositório
+- `MEMORY.md` — decisões e contexto persistente
 - `docs/FUNCIONAMENTO.md` — guia prático, fluxos e solução de problemas
 - `docs/ARQUITETURA.md` — decisões e compatibilidade com o OpenClaw
 - `docs/PROTOCOLO.md` — rotas HTTP, JSON-RPC, policy e eventos AG-UI
