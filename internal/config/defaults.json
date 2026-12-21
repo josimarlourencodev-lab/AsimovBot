@@ -1,0 +1,122 @@
+{
+  "listen": ":8080",
+  "data_dir": "./data",
+  "plugin_dir": "./plugins",
+  "gateway_url": "http://127.0.0.1:8080",
+  "node_id": "edge-1",
+  "session_default": "session_default",
+  "token": "",
+  "max_steps": 6,
+  "poll_ms": 1000,
+  "edge_allowlist": ["uname", "hostname", "uptime"],
+  "model": {
+    "base_url": "https://api.openai.com/v1",
+    "api_key": "",
+    "name": "gpt-4o-mini",
+    "chat_path": "/chat/completions",
+    "auth_scheme": "Bearer",
+    "temperature": 0,
+    "tool_choice": "auto"
+  },
+  "routes": {
+    "health": "/healthz",
+    "run": "/api/v1/run",
+    "tools": "/api/v1/tools",
+    "tools_call": "/api/v1/tools/call",
+    "memory_remember": "/api/v1/memory/remember",
+    "memory_recall": "/api/v1/memory/recall",
+    "skills": "/api/v1/skills",
+    "skills_create": "/api/v1/skills/create",
+    "skills_apply": "/api/v1/skills/apply",
+    "agui": "/agui",
+    "edge_register": "/edge/register",
+    "edge_tasks": "/edge/tasks",
+    "edge_tasks_prefix": "/edge/tasks/",
+    "result_prefix": "/api/v1/results/"
+  },
+  "methods": {
+    "tools_list": "tools/list",
+    "tools_call": "tools/call",
+    "initialize": "initialize",
+    "initialized_notification": "notifications/initialized"
+  },
+  "mcp": {
+    "namespace_separator": "__",
+    "prefix_max_chars": 30,
+    "name_max_chars": 64,
+    "invalid_replacement": "invalid_replacement",
+    "protocol_version": "2025-06-18",
+    "client_name": "asimovbot",
+    "client_version": "0.1.0"
+  },
+  "plugin": {
+    "manifest_file": "hybrid.plugin.json",
+    "openclaw_manifest_file": "openclaw.plugin.json",
+    "kind_go": "go",
+    "kind_mcp": "mcp",
+    "default_id": "plugin",
+    "windows_extension": ".exe",
+    "reserved_ids": ["core", "gateway", "edge", "system"]
+  },
+  "tool_policy": {
+    "deny": [],
+    "allow": [],
+    "optional_allow": true,
+    "default_loading": "always",
+    "default_replay_safe": false
+  },
+  "learning": {
+    "memory_limit": 5,
+    "min_steps": 2,
+    "repeat_threshold": 3,
+    "context_limit": 3,
+    "step_separator": " -> ",
+    "name_separator": "_",
+    "name_max_chars": 60,
+    "auto_prefix": "auto_"
+  },
+  "prompt": {
+    "system": "Você é o AsimovBot, um agente Go com memória e skills.",
+    "memory_prefix": "Memória relevante:\n",
+    "no_skills": "Nenhuma skill aprendida ainda.",
+    "skills_header": "Skills aprendidas (reutilize quando fizer sentido):\n",
+    "skill_bullet": "- "
+  },
+  "data_files": {
+    "memory": "memory.jsonl",
+    "skills": "skills.json"
+  },
+  "tasks": {
+    "reserved": {
+      "local_info": "local.info",
+      "local_exec": "local.exec"
+    },
+    "default_kind": "info",
+    "pending": "pending",
+    "running": "running",
+    "done": "done",
+    "failed": "failed"
+  },
+  "task_id_prefix": "task-",
+  "edge_result_suffix": "result",
+  "roles": {
+    "user": "user",
+    "assistant": "assistant"
+  },
+  "timeouts": {
+    "request_seconds": 20,
+    "shutdown_seconds": 5
+  },
+  "agui": {
+    "chunk_size": 24,
+    "default_run_id": "run_default",
+    "events": {
+      "run_started": "RUN_STARTED",
+      "text_message_start": "TEXT_MESSAGE_START",
+      "text_message_content": "TEXT_MESSAGE_CONTENT",
+      "text_message_end": "TEXT_MESSAGE_END",
+      "run_finished": "RUN_FINISHED",
+      "run_error": "RUN_ERROR"
+    }
+  }
+}

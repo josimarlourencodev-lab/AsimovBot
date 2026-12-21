@@ -1,0 +1,23 @@
+services:
+  agent:
+    build: ..
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    volumes:
+      - agent-data:/app/data
+
+  edge:
+    build: ..
+    command: ["/app/edge"]
+    profiles: ["edge"]
+    env_file:
+      - ../.env
+    environment:
+      GATEWAY_URL: http://agent:8080
+    depends_on:
+      - agent
+
+volumes:
+  agent-data:

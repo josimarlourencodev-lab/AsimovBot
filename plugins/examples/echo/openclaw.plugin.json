@@ -1,0 +1,24 @@
+{
+  "id": "echo-tool",
+  "name": "Echo Tool",
+  "description": "Plugin Go de exemplo compatível com OpenClaw",
+  "version": "0.1.0",
+  "categories": ["other"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "contracts": {
+    "tools": ["echo"]
+  },
+  "toolMetadata": {
+    "echo": {
+      "replaySafe": true,
+      "loading": "always"
+    }
+  },
+  "activation": {
+    "onStartup": true
+  }
+}

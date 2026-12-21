@@ -1,0 +1,7 @@
+{
+  "id": "echo-tool",
+  "kind": "go",
+  "manifest": "openclaw.plugin.json",
+  "command": "./plugin-echo",
+  "args": []
+}
