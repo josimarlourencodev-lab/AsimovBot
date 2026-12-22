@@ -10,40 +10,40 @@ Este documento explica **como o sistema roda na prática**. Para detalhes de dec
             │ HTTP /api/v1/run  ou  SSE /agui
             ▼
    ┌──────────────────────────────────────┐
-   │ gateway (cmd/gateway)                │
+   │ gateway (asimovbot/gateway.py)       │
    │  ├─ httpapi: rotas, auth, fila edge  │
    │  ├─ core: memória + skills + modelo  │
-   │  └─ plugins: OpenClaw / MCP / Go     │
+   │  └─ plugins: OpenClaw / MCP / Python │
    └──────────────────────────────────────┘
             │                       │
             │ HTTPS                 │ JSON-RPC por stdio
             ▼                       ▼
    ┌────────────────┐      ┌──────────────────────┐
-   │ edge (Pi/VPS)  │      │ plugin-echo / MCP    │
+   │ edge (Pi/VPS)  │      │ plugin_echo / MCP    │
    └────────────────┘      └──────────────────────┘
 ```
 
-Tudo é Go. O gateway é o centro; o edge é opcional e só aparece quando há tarefas locais para executar.
+Tudo é Python usando somente a biblioteca padrão. O gateway é o centro; o edge é opcional e só aparece quando há tarefas locais para executar.
 
 ## 2. Peças e responsabilidades
 
 | Pasta / arquivo | O que faz |
 |---|---|
-| `cmd/gateway/main.go` | Sobe o servidor HTTP, cria o núcleo, carrega plugins e trata encerramento |
-| `cmd/edge/main.go` | Registra o nó, consulta tarefas e devolve resultados |
-| `cmd/plugin-echo/main.go` | Plugin de exemplo que responde `tools/list` e `tools/call` |
-| `internal/httpapi/server.go` | Rotas, autenticação por token e fila de tarefas edge |
-| `internal/core/engine.go` | Loop `recall → modelo → tools → remember` |
-| `internal/core/memory.go` | Memória persistente em JSONL |
-| `internal/core/skills.go` | Aprendizado por repetição de sequências de tools |
-| `internal/core/model.go` | Cliente HTTP para API OpenAI-compatible |
-| `internal/plugins/` | Leitura de manifestos, policy, namespace MCP e transporte |
-| `internal/agui/agui.go` | Eventos SSE no formato AG-UI |
-| `internal/config/defaults.json` | Única fonte de valores padrão |
+| `asimovbot/gateway.py` | Sobe o servidor WSGI, cria o núcleo, carrega plugins e trata encerramento |
+| `asimovbot/edge.py` | Registra o nó, consulta tarefas e devolve resultados |
+| `asimovbot/plugin_echo.py` | Plugin de exemplo que responde `tools/list` e `tools/call` |
+| `asimovbot/httpapi/server.py` | Rotas, autenticação por token e fila de tarefas edge |
+| `asimovbot/core/engine.py` | Loop `recall → modelo → tools → remember` |
+| `asimovbot/core/memory.py` | Memória persistente em JSONL |
+| `asimovbot/core/skills.py` | Aprendizado por repetição de sequências de tools |
+| `asimovbot/core/model.py` | Cliente HTTP para API OpenAI-compatible |
+| `asimovbot/plugins/` | Leitura de manifestos, policy, namespace MCP e transporte |
+| `asimovbot/agui/agui.py` | Eventos SSE no formato AG-UI |
+| `asimovbot/config.py` e `asimovbot/defaults.json` | Única fonte de valores padrão |
 
 ## 3. Configuração
 
-Todos os padrões vivem em `internal/config/defaults.json`, embutidos no binário. `config.Load()` começa com esses valores e aplica apenas as variáveis abaixo:
+Todos os padrões vivem em `asimovbot/defaults.json`, lidos por `config.load()`. A função começa com esses valores e aplica apenas as variáveis abaixo:
 
 | Variável | Sobrescreve | Padrão |
 |---|---|---|
@@ -51,35 +51,36 @@ Todos os padrões vivem em `internal/config/defaults.json`, embutidos no binári
 | `DATA_DIR` | `data_dir` | `./data` |
 | `PLUGIN_DIR` | `plugin_dir` | `./plugins` |
 | `GATEWAY_URL` | `gateway_url` | `http://127.0.0.1:8080` |
-| `MODEL_BASE_URL` | `model_base_url` | `https://api.openai.com/v1` |
-| `MODEL_API_KEY` | `model_api_key` | vazio |
-| `MODEL_NAME` | `model_name` | `gpt-4o-mini` |
+| `MODEL_BASE_URL` | `model.base_url` | `https://api.openai.com/v1` |
+| `MODEL_API_KEY` | `model.api_key` | vazio |
+| `MODEL_NAME` | `model.name` | `gpt-4o-mini` |
 | `TOKEN` | `token` | vazio |
 | `NODE_ID` | `node_id` | `edge-1` |
 | `MAX_STEPS` | `max_steps` | `6` |
 | `POLL_MS` | `poll_ms` | `1000` |
 | `EDGE_ALLOWLIST` | `edge_allowlist` | `uname,hostname,uptime` |
 
-Outros valores — rotas, métodos JSON-RPC, timeouts, limites de aprendizado, prompt, policy e namespace MCP — são alterados no JSON antes de compilar. Isso evita que a mesma constante apareça em dois lugares.
+Outros valores — rotas, métodos JSON-RPC, timeouts, limites de aprendizado, prompt, policy e namespace MCP — são alterados no JSON. Isso evita que a mesma constante apareça em dois lugares.
 
 ```bash
 cp .env.example .env
 # edite .env com MODEL_API_KEY e, se quiser, TOKEN
 ```
 
-> O arquivo `.env` é apenas referência: o binário lê variáveis de ambiente, não o arquivo. Exporte-as ou use `docker compose`, que já carrega `env_file`.
+> O arquivo `.env` é apenas referência: `config.load()` lê variáveis de ambiente, não o arquivo. Exporte-as ou use `docker compose`, que já carrega `env_file`.
 
 ## 4. Como subir
+
+Requisito: **Python 3.11 ou superior**, sem `pip install` obrigatório.
 
 ### Local
 
 ```bash
-bash scripts/build.sh
 export MODEL_API_KEY=sua-chave
-./bin/gateway
+python -m asimovbot.gateway
 ```
 
-O script também gera `bin/edge`, `bin/plugin-echo`, copia o plugin para `plugins/examples/echo/` e compila `bin/edge-arm64` para a Raspberry Pi Zero 2 W.
+O gateway usa `wsgiref.simple_server` na porta definida por `LISTEN` (`:8080` por padrão).
 
 ### Docker
 
@@ -95,9 +96,10 @@ docker compose -f deploy/docker-compose.yml --profile edge up
 
 ### Edge na Pi Zero 2 W
 
+Copie o projeto para a Pi (Python 3.11+), instale apenas a biblioteca padrão e aponte `GATEWAY_URL` para o gateway:
+
 ```bash
-GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o edge-arm64 ./cmd/edge
-# copie para a Pi e defina GATEWAY_URL apontando para o gateway
+GATEWAY_URL=https://seu-servidor:8080 python -m asimovbot.edge
 ```
 
 ## 5. Fluxo de uma pergunta
@@ -112,12 +114,12 @@ curl -X POST http://localhost:8080/api/v1/run \
 
 1. **Autenticação.** Se `TOKEN` estiver definido, `httpapi` exige `Authorization: Bearer <token>` em toda rota.
 2. **Normalização.** `session_id` vazio vira `session_default`; `max_steps` zero vira `max_steps` do JSON.
-3. **Contexto.** `core.Engine` chama `Skills.Context()` e `Memory.Recall("olá", memory_limit)`. O texto entra no prompt do sistema usando `prompt.system`, `prompt.memory_prefix` e `prompt.skills_header`.
-4. **Ferramentas.** `plugins.Manager.Tools()` devolve os descritores já filtrados pela policy. Cada descritor vira `{type:"function", function:{name,description,parameters}}` para o modelo.
-5. **Modelo.** `POST {model_base_url}{model_chat_path}` com `model`, `messages`, `tools` e `tool_choice`.
-6. **Se o modelo pedir tools:** cada chamada é decodificada, executada via `plugins.Manager.Call()`, e o texto do resultado volta em uma mensagem `role=tool` com o mesmo `tool_call_id`. O loop repete até o modelo responder sem tool calls ou atingir `max_steps`.
+3. **Contexto.** `core.Engine` chama `Skills.context()` e `Memory.recall("olá", memory_limit)`. O texto entra no prompt do sistema usando `prompt.system`, `prompt.memory_prefix` e `prompt.skills_header`.
+4. **Ferramentas.** `plugins.Manager.tools()` devolve os descritores já filtrados pela policy. Cada descritor vira `{type:"function", function:{name,description,parameters}}` para o modelo.
+5. **Modelo.** `POST {model.base_url}{model.chat_path}` com `model`, `messages`, `tools` e `tool_choice`.
+6. **Se o modelo pedir tools:** cada chamada é decodificada, executada via `plugins.Manager.call()`, e o texto do resultado volta em uma mensagem `role=tool` com o mesmo `tool_call_id`. O loop repete até o modelo responder sem tool calls ou atingir `max_steps`.
 7. **Persistência.** A pergunta e a resposta final são gravadas em `memory.jsonl` com a sessão informada.
-8. **Aprendizado.** A sequência de tools usadas é enviada a `Skills.Record()`. Se a mesma sequência aparecer `repeat_threshold` vezes, uma skill `auto_...` é criada em `skills.json`.
+8. **Aprendizado.** A sequência de tools usadas é enviada a `Skills.record()`. Se a mesma sequência aparecer `repeat_threshold` vezes, uma skill `auto_...` é criada em `skills.json`.
 9. **Resposta.** O JSON final volta com `session_id`, `output`, `steps`, `tools` e `skill`.
 
 Exemplo de retorno:
@@ -142,7 +144,7 @@ Exemplo de retorno:
 {"role":"user","text":"gatos e cachorros","session":"ana","ts":1797774564}
 ```
 
-`Recall` transforma a consulta e o texto em palavras normalizadas, pontua cada item pelas palavras em comum, ordena do maior para o menor e devolve no máximo `memory_limit` itens. Se a consulta não tiver palavras utilizáveis, todos os itens recebem pontuação 1 e os mais antigos aparecem primeiro.
+`Memory.recall()` transforma a consulta e o texto em palavras normalizadas (sem acentos, sem pontuação), pontua cada item pelas palavras em comum, ordena do maior para o menor e devolve no máximo `memory_limit` itens. Se a consulta não tiver palavras utilizáveis, todos os itens recebem pontuação 1 e os mais antigos aparecem primeiro.
 
 Rotas: `POST /api/v1/memory/remember` e `GET /api/v1/memory/recall?q=...&limit=5`.
 
@@ -170,12 +172,12 @@ Também é possível criar uma skill na mão com `POST /api/v1/skills/create` e 
 
 ### Como um plugin é descoberto
 
-1. O gateway percorre `plugin_dir` procurando `hybrid.plugin.json` (`plugin_manifest_file`).
-2. `applyDefaults` preenche `id`, `kind` e o nome do manifesto OpenClaw quando faltam.
+1. O gateway percorre `plugin_dir` com `Path.rglob()` procurando `hybrid.plugin.json`.
+2. `manifest.apply_defaults()` preenche `id`, `kind` e o nome do manifesto OpenClaw quando faltam.
 3. Se `openclaw.plugin.json` existir, ele é lido como **control plane**: `id` e `configSchema` obrigatórios, ids em `plugin.reserved_ids` rejeitados.
 4. `activation.onStartup` decide se o plugin sobe agora. Se o manifesto não tiver `activation`, o `hybrid.plugin.json` pode liberar com `"activation":{"onStartup":true}`.
-5. O comando é resolvido para caminho absoluto, ganha `.exe` no Windows quando necessário e é iniciado como processo filho.
-6. O gateway conversa por JSON-RPC 2.0, uma linha por mensagem, em stdin/stdout.
+5. `plugins/path.resolve_command()` resolve o comando: com `command` vazio usa `sys.executable` (o interpretador atual); caminhos relativos são procurados na pasta do plugin e no `PATH`.
+6. O adaptador é iniciado como processo filho com `PYTHONPATH` apontando para a raiz do projeto. O gateway conversa por JSON-RPC 2.0, uma linha por mensagem, em stdin/stdout.
 
 ### Wrapper de exemplo
 
@@ -184,14 +186,14 @@ Também é possível criar uma skill na mão com `POST /api/v1/skills/create` e 
 ```json
 {
   "id": "echo-tool",
-  "kind": "go",
+  "kind": "python",
   "manifest": "openclaw.plugin.json",
-  "command": "./plugin-echo",
-  "args": []
+  "command": "",
+  "args": ["-m", "asimovbot.plugin_echo"]
 }
 ```
 
-O manifesto OpenClaw declara `"contracts":{"tools":["echo"]}`. Na carga, o gateway compara essa lista com o que o plugin responde em `tools/list`: as duas precisam bater exatamente.
+Com `command: ""`, o gateway executa `python -m asimovbot.plugin_echo`. O manifesto OpenClaw declara `"contracts":{"tools":["echo"]}`. Na carga, o gateway compara essa lista com o que o plugin responde em `tools/list`: as duas precisam bater exatamente.
 
 ### Metadata e policy
 
@@ -210,7 +212,7 @@ Antes de expor uma tool, `tool_policy` aplica:
 3. `allow` — se não vazio, funciona como lista branca;
 4. `contracts.tools` — só passa o que foi declarado.
 
-O descritor usa `parameters` para o JSON Schema, como o SDK do OpenClaw. MCP continua enviando `inputSchema`; `ToolDescriptor.Schema()` normaliza os dois para o modelo.
+O descritor usa `parameters` para o JSON Schema, como o SDK do OpenClaw. MCP continua enviando `inputSchema`; `protocol.schema()` normaliza os dois para o modelo.
 
 ### MCP
 
@@ -262,25 +264,27 @@ O resultado pode ser consultado em `GET /api/v1/results/{id}`.
 
 | Arquivo | Conteúdo | Criado por |
 |---|---|---|
-| `data/memory.jsonl` | Uma lembrança por linha | `core.Memory.Remember` |
-| `data/skills.json` | Skills com contador de uso | `core.Skills.save` |
+| `data/memory.jsonl` | Uma lembrança por linha | `core.Memory.remember` |
+| `data/skills.json` | Skills com contador de uso | `core.Skills._save` |
 
-Os nomes vêm de `data_files` em `defaults.json`. O diretório é criado no `core.New` e também no `cmd/gateway` antes de subir o servidor.
+Os nomes vêm de `data_files` em `defaults.json`. O diretório é criado no `gateway.py` antes de subir o servidor e também ao salvar arquivos.
 
 ## 11. Verificação
 
 ```bash
-go fmt ./...
-go test ./...
-go build ./...
-go vet ./...
-bash scripts/build.sh
+bash scripts/check.sh
+```
+
+Ou diretamente:
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 Smoke test rápido, sem modelo configurado:
 
 ```bash
-./bin/gateway &
+python -m asimovbot.gateway &
 curl http://localhost:8080/healthz
 curl http://localhost:8080/api/v1/tools
 curl -X POST http://localhost:8080/api/v1/tools/call \
@@ -292,9 +296,10 @@ curl -X POST http://localhost:8080/api/v1/tools/call \
 
 | Sintoma | Causa provável | Ação |
 |---|---|---|
-| Gateway não sobe e o log diz `plugin echo-tool: command vazio` | `hybrid.plugin.json` sem `command` | Informe o caminho do adaptador |
-| `fork/exec ... não encontrado` no Windows | Plugin compilado como `.exe`, manifesto sem extensão | Deixe `windows_extension` configurado ou escreva `./plugin-echo.exe` |
-| Tool não aparece em `/api/v1/tools` | `activation.onStartup` ausente/falso, policy bloqueando ou nome não declarado | Ajuste manifesto, `tool_policy` ou `contracts.tools` |
+| `plugin encerrou durante tools/list` | `command` ou `args` incorretos no `hybrid.plugin.json` | Confira se `python -m <modulo>` funciona no mesmo ambiente |
+| `arquivo não encontrado` ao iniciar o plugin | Caminho relativo fora da pasta do plugin | Use `command: ""` com `args: ["-m", "asimovbot.plugin_echo"]` ou informe o caminho completo |
+| Plugin não sobe | `activation.onStartup` ausente/falso | Adicione `"activation":{"onStartup":true}` no manifesto |
+| Tool não aparece em `/api/v1/tools` | Policy bloqueando ou nome não declarado | Ajuste `tool_policy` ou `contracts.tools` |
 | `tool declarada sem implementação` | `contracts.tools` e `tools/list` divergem | Alinhe os dois lados |
 | `tool não declarada no manifesto` | Plugin respondeu uma tool extra | Declare-a ou remova do runtime |
 | Modelo falha com HTTP 401 | `MODEL_API_KEY` vazio/inválido | Configure a chave e confira `auth_scheme` |
@@ -305,6 +310,6 @@ curl -X POST http://localhost:8080/api/v1/tools/call \
 ## 13. Limitações
 
 - JSON5 do OpenClaw não é aceito; use JSON válido.
-- Plugins ESM/TypeScript do OpenClaw não são executados: use adaptador Go ou MCP stdio.
+- Plugins ESM/TypeScript do OpenClaw não são executados: use adaptador Python ou MCP stdio.
 - Hooks, providers, canais e `register(api)` não estão neste MVP.
-- `Engine.Run` usa um mutex: execuções são serializadas para manter memória e skills consistentes.
+- `Engine.run` usa um mutex: execuções são serializadas para manter memória e skills consistentes.
