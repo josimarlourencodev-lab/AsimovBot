@@ -52,10 +52,9 @@
   "plugin": {
     "manifest_file": "hybrid.plugin.json",
     "openclaw_manifest_file": "openclaw.plugin.json",
-    "kind_go": "go",
+    "kind_python": "python",
     "kind_mcp": "mcp",
     "default_id": "plugin",
-    "windows_extension": ".exe",
     "reserved_ids": ["core", "gateway", "edge", "system"]
   },
   "tool_policy": {
@@ -76,7 +75,7 @@
     "auto_prefix": "auto_"
   },
   "prompt": {
-    "system": "Você é o AsimovBot, um agente Go com memória e skills.",
+    "system": "Você é o AsimovBot, um agente Python com memória e skills.",
     "memory_prefix": "Memória relevante:\n",
     "no_skills": "Nenhuma skill aprendida ainda.",
     "skills_header": "Skills aprendidas (reutilize quando fizer sentido):\n",
