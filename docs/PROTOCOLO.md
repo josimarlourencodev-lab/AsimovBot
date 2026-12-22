@@ -2,7 +2,7 @@
 
 ## HTTP (gateway)
 
-As rotas abaixo vêm de `routes` em `internal/config/defaults.json`.
+As rotas abaixo vêm de `routes` em `asimovbot/defaults.json`.
 
 | Método | Rota | Uso |
 |---|---|---|
@@ -22,7 +22,7 @@ As rotas abaixo vêm de `routes` em `internal/config/defaults.json`.
 | POST | `/edge/tasks/{id}/result` | Resultado da tarefa |
 | GET | `/api/v1/results/{id}` | Consulta resultado |
 
-Quando `TOKEN` está definido, todas as rotas exigem `Authorization: Bearer <token>`. O esquema vem de `auth_scheme`.
+Quando `TOKEN` está definido, todas as rotas exigem `Authorization: Bearer <token>`. O esquema vem de `model.auth_scheme`.
 
 ### Exemplo de run
 
@@ -70,7 +70,7 @@ Para MCP, o supervisor envia `initialize`, depois a notificação `notifications
 
 ### Formato do descritor de tool
 
-O descritor publicado em `/api/v1/tools` usa `parameters` para o JSON Schema, como o SDK do OpenClaw. MCP continua enviando `inputSchema`; o método `Schema()` normaliza os dois.
+O descritor publicado em `/api/v1/tools` usa `parameters` para o JSON Schema, como o SDK do OpenClaw. MCP continua enviando `inputSchema`; `protocol.schema()` normaliza os dois.
 
 ```json
 {
@@ -82,7 +82,7 @@ O descritor publicado em `/api/v1/tools` usa `parameters` para o JSON Schema, co
 }
 ```
 
-Campos adicionais: `label`, `outputSchema`, `optional`, `sideEffecting`, `workspaceAccess` e `policyOperations`.
+Campos adicionais preservados de `toolMetadata`: `optional`, `sideEffecting`, `workspaceAccess` e `policyOperations`.
 
 ### Policy
 
@@ -91,6 +91,7 @@ Campos adicionais: `label`, `outputSchema`, `optional`, `sideEffecting`, `worksp
 - `deny` bloqueia sempre;
 - `optional_allow` libera tools marcadas como `optional`;
 - `allow`, quando não vazio, funciona como lista branca;
+- `default_loading` e `default_replay_safe` definem metadados quando ausentes;
 - tools declaradas em `contracts.tools` precisam existir no runtime, e o runtime não pode inventar tools não declaradas.
 
 ## Eventos AG-UI
