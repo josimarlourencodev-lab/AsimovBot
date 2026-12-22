@@ -41,6 +41,7 @@ class Server:
         table = {
             (("GET",), routes["health"]): self._health,
             (("POST",), routes["run"]): self._run,
+            (("POST",), routes["webhook"]): self._webhook,
             (("GET",), routes["tools"]): self._tools,
             (("POST",), routes["tools_call"]): self._call_tool,
             (("POST",), routes["memory_remember"]): self._remember,
@@ -85,7 +86,27 @@ class Server:
 
     def _run(self, environ: dict, start_response):
         request = _read_json(environ)
-        return _respond(start_response, "200 OK", self.engine.run(request))
+        return _respond(start_response, "200 OK", self.engine.run(self._normalize_run(request)))
+
+    def _webhook(self, environ: dict, start_response):
+        """Webhook simples para n8n: aceita chatInput/sessionId e devolve output."""
+        request = _read_json(environ)
+        result = self.engine.run(self._normalize_run(request))
+        response = {"output": result.get("output", ""), "session_id": result.get("session_id", "")}
+        if "steps" in request or "tools" in request:
+            response["steps"] = result.get("steps", 0)
+            response["tools"] = result.get("tools", [])
+        return _respond(start_response, "200 OK", response)
+
+    def _normalize_run(self, request: dict) -> dict:
+        """Aceita formato nativo e aliases usados por automação (n8n)."""
+        input_text = request.get("input") or request.get("chatInput") or request.get("message") or ""
+        session = request.get("session_id") or request.get("sessionId") or self.cfg["session_default"]
+        return {
+            "session_id": session,
+            "input": input_text,
+            "max_steps": request.get("max_steps") or request.get("maxSteps") or 0,
+        }
 
     def _tools(self, environ: dict, start_response):
         return _respond(start_response, "200 OK", {"tools": self.manager.tools()})

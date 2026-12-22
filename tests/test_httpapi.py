@@ -74,6 +74,13 @@ class HttpApiTests(unittest.TestCase):
         status, _ = call_wsgi(app, "GET", "/healthz", headers={"HTTP_AUTHORIZATION": "Bearer segredo"})
         self.assertEqual(status, "200 OK")
 
+    def test_webhook_aliases_for_n8n(self):
+        body = json.dumps({"chatInput": "oi", "sessionId": "n8n"}).encode("utf-8")
+        status, response = call_wsgi(self.app, "POST", "/api/v1/webhook", body)
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(response), {"output": "olá", "session_id": "ana"})
+        self.engine.run.assert_called_with({"session_id": "n8n", "input": "oi", "max_steps": 0})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,6 +21,7 @@
   "routes": {
     "health": "/healthz",
     "run": "/api/v1/run",
+    "webhook": "/api/v1/webhook",
     "tools": "/api/v1/tools",
     "tools_call": "/api/v1/tools/call",
     "memory_remember": "/api/v1/memory/remember",
