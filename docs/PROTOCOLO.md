@@ -8,6 +8,7 @@ As rotas abaixo vêm de `routes` em `asimovbot/defaults.json`.
 |---|---|---|
 | GET | `/healthz` | Health check e contagem de tools |
 | POST | `/api/v1/run` | Executa `agent.run` |
+| POST | `/api/v1/webhook` | Webhook para n8n/automação (`chatInput`/`sessionId` → `output`) |
 | GET | `/api/v1/tools` | Lista ferramentas |
 | POST | `/api/v1/tools/call` | Chama uma ferramenta |
 | POST | `/api/v1/memory/remember` | Salva lembrança |
