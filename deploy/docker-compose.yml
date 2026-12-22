@@ -10,7 +10,7 @@ services:
 
   edge:
     build: ..
-    command: ["/app/edge"]
+    command: ["python", "-m", "asimovbot.edge"]
     profiles: ["edge"]
     env_file:
       - ../.env
