@@ -60,4 +60,8 @@ class RpcLine:
                 self.process.stdin.close()
             except OSError:
                 pass
+            try:
+                self.process.stdout.close()
+            except OSError:
+                pass
             self.process.wait(timeout=5)
