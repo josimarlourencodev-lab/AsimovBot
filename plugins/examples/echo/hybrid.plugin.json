@@ -1,7 +1,7 @@
 {
   "id": "echo-tool",
-  "kind": "go",
+  "kind": "python",
   "manifest": "openclaw.plugin.json",
-  "command": "./plugin-echo",
-  "args": []
+  "command": "",
+  "args": ["-m", "asimovbot.plugin_echo"]
 }
